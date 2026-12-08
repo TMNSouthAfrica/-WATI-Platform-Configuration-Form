@@ -234,29 +234,41 @@
     // Silently drop bot submissions caught by the honeypot.
     if (el.honeypot.value) { showSuccess(); return; }
 
-    var data = new FormData();
-    data.append("website_address", normaliseUrl(el.website.value));
-    data.append("phone_number", fullPhone());
-    data.append("country_code", el.cc.value);
-    data.append("phone_local", el.phone.value.trim());
-    data.append("display_name", el.displayName.value.trim());
-    data.append("company_logo", logoFile, logoFile.name);
-    data.append("business_email", el.email.value.trim());
-    data.append("business_industry", el.industry.value);
-    data.append("submitted_at", new Date().toISOString());
-    data.append("source_url", window.location.href);
-
     setLoading(true);
 
-    if (!CFG.SUBMIT_URL) {
-      console.info("[TMN form] Demo mode — no SUBMIT_URL configured. Payload:", Object.fromEntries(data.entries()));
-      setTimeout(function () { setLoading(false); showSuccess(); }, 900);
-      return;
-    }
+    logoToDataUrl(logoFile, CFG.RECOMMENDED_LOGO_PX)
+      .then(function (logoDataUrl) {
+        var payload = {
+          website_address: normaliseUrl(el.website.value),
+          phone_number: fullPhone(),
+          country_code: el.cc.value,
+          phone_local: el.phone.value.trim(),
+          display_name: el.displayName.value.trim(),
+          business_email: el.email.value.trim(),
+          business_industry: el.industry.value,
+          company_logo_filename: logoFile.name.replace(/\.[^.]+$/, "") + ".png",
+          company_logo_original_filename: logoFile.name,
+          company_logo_mime: "image/png",
+          company_logo_base64: logoDataUrl.split(",")[1],
+          submitted_at: new Date().toISOString(),
+          source_url: window.location.href
+        };
 
-    fetch(CFG.SUBMIT_URL, { method: "POST", body: data, mode: CFG.NO_CORS ? "no-cors" : "cors" })
-      .then(function (res) {
-        if (res.type !== "opaque" && !res.ok) throw new Error("HTTP " + res.status);
+        if (!CFG.SUBMIT_URL) {
+          console.info("[TMN form] Demo mode — no SUBMIT_URL configured. Payload:", payload);
+          return new Promise(function (r) { setTimeout(r, 900); });
+        }
+
+        // JSON is what Pabbly's "Catch Webhook" parses reliably (multipart file uploads arrive empty).
+        return fetch(CFG.SUBMIT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        }).then(function (res) {
+          if (!res.ok) throw new Error("HTTP " + res.status);
+        });
+      })
+      .then(function () {
         setLoading(false);
         showSuccess();
       })
@@ -266,6 +278,29 @@
         showStatus("Something went wrong while submitting. Please try again, or chat to us on WhatsApp if the problem continues.");
       });
   });
+
+  /**
+   * Converts the uploaded logo to a PNG data URL no larger than maxPx on its
+   * longest side (WhatsApp recommends 640 x 640). Keeps the payload small.
+   */
+  function logoToDataUrl(file, maxPx) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      img.onload = function () {
+        var w = img.naturalWidth || maxPx, h = img.naturalHeight || maxPx;
+        var scale = Math.min(1, maxPx / Math.max(w, h));
+        var canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(w * scale));
+        canvas.height = Math.max(1, Math.round(h * scale));
+        var ctx = canvas.getContext("2d");
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        try { resolve(canvas.toDataURL("image/png")); } catch (e) { reject(e); }
+      };
+      img.onerror = function () { reject(new Error("Could not read the logo image.")); };
+      img.src = logoUrl;
+    });
+  }
 
   function showSuccess() {
     formView.hidden = true;
