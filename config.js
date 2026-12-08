@@ -15,9 +15,10 @@
  */
 window.TMN_FORM_CONFIG = {
   SUBMIT_URL: "https://connect.pabbly.com/webhook-listener/webhook/IjU3NmQwNTZhMDYzMDA0MzQ1MjZiIg_3D_3D_pc/IjU3NjcwNTZhMDYzNDA0MzU1MjZjNTUzNzUxMzYi_pc",
-  // true: send without reading the reply (avoids false errors if the endpoint
-  // does not return CORS headers). Network failures are still reported.
-  NO_CORS: true,
+  // false: read the reply so real errors are shown (Pabbly sends CORS headers).
+  // true: send without reading the reply (only for endpoints
+  // that do not return CORS headers).
+  NO_CORS: false,
   MAX_LOGO_MB: 5,
   RECOMMENDED_LOGO_PX: 640
 };

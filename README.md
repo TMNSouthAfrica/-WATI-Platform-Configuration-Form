@@ -28,8 +28,7 @@ isn't square or is under 640×640, inline validation, a spam honeypot, and "Subm
 
 ## Connecting submissions
 
-Currently connected to a Pabbly Connect webhook (see `config.js`). `NO_CORS: true` sends the
-submission without reading Pabbly's reply, so a missing CORS header can't cause a false error.
+Currently connected to a Pabbly Connect webhook (see `config.js`). Pabbly returns CORS headers, so `NO_CORS: false` lets the form read the reply and show real errors.
 
 
 This is a static page, so it can't hold a monday.com API token safely. Point `SUBMIT_URL` in
