@@ -254,9 +254,9 @@
       return;
     }
 
-    fetch(CFG.SUBMIT_URL, { method: "POST", body: data })
+    fetch(CFG.SUBMIT_URL, { method: "POST", body: data, mode: CFG.NO_CORS ? "no-cors" : "cors" })
       .then(function (res) {
-        if (!res.ok) throw new Error("HTTP " + res.status);
+        if (res.type !== "opaque" && !res.ok) throw new Error("HTTP " + res.status);
         setLoading(false);
         showSuccess();
       })

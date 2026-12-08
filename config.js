@@ -14,7 +14,10 @@
  * screen is shown and the payload is logged to the browser console).
  */
 window.TMN_FORM_CONFIG = {
-  SUBMIT_URL: "",
+  SUBMIT_URL: "https://connect.pabbly.com/webhook-listener/webhook/IjU3NmQwNTZhMDYzMDA0MzQ1MjZiIg_3D_3D_pc/IjU3NjcwNTZhMDYzNDA0MzU1MjZjNTUzNzUxMzYi_pc",
+  // true: send without reading the reply (avoids false errors if the endpoint
+  // does not return CORS headers). Network failures are still reported.
+  NO_CORS: true,
   MAX_LOGO_MB: 5,
   RECOMMENDED_LOGO_PX: 640
 };
